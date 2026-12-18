@@ -1,3 +1,66 @@
+# CSI4900 HALO Synthetic Insider Risk Generation
+
+Winona Chung
+
+Shiraz Atamna
+
+## Steps (Testing / Running On Your Personal Computer)
+
+1. Clone this forked repository.
+   
+2. Start up your virtual environment. We are using [venv](https://docs.python.org/3/library/venv.html).
+
+    *Note: This is optional, skip to the next step if you do not wish to use a virtual environment.*
+
+   In your terminal, type:
+
+   ```python -m venv venv```
+  
+3. Install the dependencies. In your terminal, type:
+
+   ```pip install -r requirements.txt```
+
+   Your virtual environment/computer now has the required dependencies.
+
+4. Download CERT r4.2 dataset (r4.2.tar.bz2, ~4.49 GB) and the insider answers (answers.tar.bz2, ~1.2MB) from [KiltHub](https://kilthub.cmu.edu/articles/dataset/Insider_Threat_Test_Dataset/12841247).
+
+   Place the files in the main folder of the repository. You are now prepared to start running code.
+
+   *You do not need to unzip either file.*
+
+5. Generating the Dataset
+
+   Run ```build_insider_dataset.py```. This will build the dataset and will leave its results in a new folder ```data/insider/```.
+
+6. Setting ```config.py```
+
+   ```config.py``` has settings for a test run that can be done on your personal computer and the full 50 epoch settings (that should be done on a computer cluster).
+
+   **Its default is the compute cluster settings. For personal computer use, make sure to comment out the compute cluster settings and un-comment the "Test Settings For Computer" code in ```config.py```!**
+
+8. Training a Model
+
+   Run ```train_model.py```. This trains the model and places it inside a new folder ```save/```.
+
+9. Testing a Model
+
+   Run ```test_model.py```.
+
+## Running On A Compute Cluster
+
+You can follow the instructions above generally to run on a cluster. You will need to install the same dependencies.
+
+*I suggest running the dataset generation code (```build_insider_dataset.py```) on your personal computer, then transferring the resulting dataset files to the cluster instead of bringing r4.2.tar.bz2 itself.*
+
+For training and testing, there are ```.slurm``` files (```train.slurm``` and ```test.slurm``` respectively) in ```cluster/```.
+
+## Original Files
+Original HALO files were not removed from the repository. Instead they were moved to ```continuous_variables/``` and ```original_halo/```. For this project, they do not need to be used/looked at.
+
+Below is the orignal README.md content.
+
+---
+
 # HALO
 [![DOI](https://zenodo.org/badge/627704812.svg)](https://zenodo.org/badge/latestdoi/627704812)
 
