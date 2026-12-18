@@ -1,7 +1,11 @@
-pandas
-tqdm
-PyYAML
-scikit-learn
-requests
+# Tested with Python 3.12 (numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, torch 2.15.0, tqdm 4.70.1).
+# For GPU training, install the CUDA build of torch that matches your cluster (see pytorch.org).
+pandas>=1.3
 numpy
+scikit-learn
 torch
+tqdm
+
+# Only used by the original HALO files in original_halo/ and continuous_variables/.
+PyYAML
+requests
