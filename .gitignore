@@ -1,11 +1,19 @@
-__pycache__
-
+__pycache__/
+*.pyc
 venv/
+.ipynb_checkpoints/
+
+
 data/
 save/
 results/
-
+logs/
 *.pkl
+
 *.bz2
 
-local_print_data_results.txt
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
