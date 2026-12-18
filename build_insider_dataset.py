@@ -52,7 +52,7 @@ VOLUME_CATEGORIES = {"JOB_SEARCH"} # Categories tagged by amount instead of yes/
 
 # READING DATA ==================================================
 def iter_sources(path):
-    with bz2.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r|") as tar:
+    with bz2.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r") as tar:
         for m in tar:
             if m.isfile() and m.name.endswith(".csv"):
                 yield os.path.basename(m.name), m.name, tar.extractfile(m)
