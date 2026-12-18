@@ -11,7 +11,7 @@ class HALOConfig(object):
             code_vocab_size=14167,
             lab_vocab_size=237,
             continuous_vocab_size=15,
-            label_vocab_size=65,
+            label_vocab_size=25,
             special_vocab_size=3,
 
             categorical_lab_vocab_size=47,

@@ -1,3 +1,4 @@
+import os  # ADDED
 import torch
 import pickle
 import random
@@ -12,6 +13,9 @@ random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 config = HALOConfig()
+# Create the output folders if they don't exist.
+for _d in ['./results/datasets', './results/testing_stats']:
+  os.makedirs(_d, exist_ok=True)
 
 local_rank = -1
 fp16 = False
@@ -27,10 +31,10 @@ else:
 if torch.cuda.is_available():
  torch.cuda.manual_seed_all(SEED)
 
-train_ehr_dataset = pickle.load(open('./data/trainDataset.pkl', 'rb'))
-test_ehr_dataset = pickle.load(open('./data/testDataset.pkl', 'rb'))
-index_to_code = pickle.load(open("./data/indexToCode.pkl", "rb"))
-id_to_label = pickle.load(open("./data/idToLabel.pkl", "rb"))
+train_ehr_dataset = pickle.load(open('./data/insider/trainDataset.pkl', 'rb'))
+test_ehr_dataset = pickle.load(open('./data/insider/testDataset.pkl', 'rb'))
+index_to_code = pickle.load(open("./data/insider/indexToCode.pkl", "rb"))
+id_to_label = pickle.load(open("./data/insider/idToLabel.pkl", "rb"))
 train_c = set([c for p in train_ehr_dataset for v in p['visits'] for c in v])
 test_ehr_dataset = [{'labels': p['labels'], 'visits': [[c for c in v if c in train_c] for v in p['visits']]} for p in test_ehr_dataset]
 
@@ -73,7 +77,7 @@ def conf_mat(x, y):
 model = HALOModel(config).to(device)
 optimizer = torch.optim.Adam(model.parameters(), lr=config.lr)
 
-checkpoint = torch.load('./save/halo_model2', map_location=torch.device(device))
+checkpoint = torch.load('./save/halo_model', map_location=torch.device(device))  # matches the name train_model.py saves
 model.load_state_dict(checkpoint['model'])
 optimizer.load_state_dict(checkpoint['optimizer'])
 
@@ -223,3 +227,14 @@ for i in tqdm(range(0, len(train_ehr_dataset), config.sample_batch_size)):
   synthetic_ehr_dataset += batch_synthetic_ehrs
 
 pickle.dump(synthetic_ehr_dataset, open(f'./results/datasets/haloDataset.pkl', 'wb'))
+
+readable_dataset = [{'labels': [id_to_label[l] for l in np.nonzero(np.array(p['labels']))[0]],
+                     'visits': [[index_to_code[c] for c in v] for v in p['visits']]}
+                    for p in synthetic_ehr_dataset]
+pickle.dump(readable_dataset, open('./results/datasets/haloDataset_readable.pkl', 'wb'))
+with open('./results/datasets/haloDataset_readable_sample.txt', 'w') as f:
+  for i, p in enumerate(readable_dataset[:50]):
+    f.write(f"=== Synthetic record {i} | labels: {p['labels']}\n")
+    for j, v in enumerate(p['visits']):
+      f.write(f"  day {j+1}: {', '.join(v)}\n")
+print(f"Saved {len(synthetic_ehr_dataset)} synthetic records to ./results/datasets/")

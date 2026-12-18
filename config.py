@@ -7,12 +7,31 @@
 class HALOConfig(object):
     def __init__(
             self,
-            total_vocab_size=6869,
-            code_vocab_size=6841,
-            label_vocab_size=25,
+            #CERT r4.2 Settings (Test Settings For Computer)
+            # total_vocab_size=63,
+            # code_vocab_size=50,
+            # label_vocab_size=10,
+            # special_vocab_size=3,
+            # n_positions=39,
+            # n_ctx=31,
+            # n_embd=128,
+            # n_layer=2,
+            # n_head=4,
+            # layer_norm_epsilon=1e-5,
+            # initializer_range=0.02,
+            # batch_size=16,
+            # sample_batch_size=256,
+            # epoch=2,
+            # pos_loss_weight=None,
+            # lr=1e-4,
+
+            # CERT r4.2 Settings (Cluster: 50 Epochs)
+            total_vocab_size=63,
+            code_vocab_size=50,
+            label_vocab_size=10,
             special_vocab_size=3,
-            n_positions=56,
-            n_ctx=48,
+            n_positions=39,
+            n_ctx=31,
             n_embd=768,
             n_layer=12,
             n_head=12,
@@ -23,6 +42,24 @@ class HALOConfig(object):
             epoch=50,
             pos_loss_weight=None,
             lr=1e-4,
+
+            # ORIGINAL HALO Settings (Health Data)
+            # total_vocab_size=6869,
+            # code_vocab_size=6841,
+            # label_vocab_size=25,
+            # special_vocab_size=3,
+            # n_positions=56,
+            # n_ctx=48,
+            # n_embd=768,
+            # n_layer=12,
+            # n_head=12,
+            # layer_norm_epsilon=1e-5,
+            # initializer_range=0.02,
+            # batch_size=48,
+            # sample_batch_size=256,
+            # epoch=50,
+            # pos_loss_weight=None,
+            # lr=1e-4,
     ):
         self.total_vocab_size = total_vocab_size
         self.code_vocab_size = code_vocab_size

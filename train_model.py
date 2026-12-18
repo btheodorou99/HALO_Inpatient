@@ -12,6 +12,7 @@ random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 config = HALOConfig()
+os.makedirs('./save', exist_ok=True)  # Create the save folder if it doesn't exist.
 
 local_rank = -1
 fp16 = False
@@ -27,8 +28,8 @@ else:
 if torch.cuda.is_available():
   torch.cuda.manual_seed_all(SEED)
 
-train_ehr_dataset = pickle.load(open('./data/trainDataset.pkl', 'rb'))
-val_ehr_dataset = pickle.load(open('./data/valDataset.pkl', 'rb'))
+train_ehr_dataset = pickle.load(open('./data/insider/trainDataset.pkl', 'rb'))
+val_ehr_dataset = pickle.load(open('./data/insider/valDataset.pkl', 'rb'))
 
 def get_batch(loc, batch_size, mode):
   # EHR data saved as [(P_1, L_1), (P_2, L_2), ... , (P_i, L_i)]
@@ -87,10 +88,9 @@ for e in tqdm(range(config.epoch)):
     
     if i % (500*config.batch_size) == 0:
       print("Epoch %d, Iter %d: Training Loss:%.6f"%(e, i, loss * 8))
-    if i % (500*config.batch_size) == 0:
-      if i == 0:
-        continue
-    
+    is_last_batch = i + config.batch_size >= len(train_ehr_dataset)
+    if (i % (500*config.batch_size) == 0 and i != 0) or is_last_batch:
+
       model.eval()
       with torch.no_grad():
         val_l = []
@@ -112,4 +112,4 @@ for e in tqdm(range(config.epoch)):
                 'iteration': i
             }
           torch.save(state, './save/halo_model')
-          print('\n------------ Save best model ------------\n')
+          print('\n========== Save Best Model ==========\n')
