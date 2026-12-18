@@ -71,9 +71,9 @@ Make sure to match the settings in ```config.py``` to the vocabulary sizes ```bu
 Before retraining a rebuilt dataset, make sure to delete the ```save/halo_model```. (Otherwise training can silently resume from the old model.)
 
 ## Original Files
-Original HALO files were not removed from the repository. Instead they were moved to ```continuous_variables/``` and ```original_halo/```. For this project, they do not need to be used/looked at.
+- Original HALO files were not removed from the repository. Instead they were moved to ```continuous_variables/``` and ```original_halo/```. For this project, they do not need to be used/looked at.
 
-Below is the orignal README.md content.
+- Below is the orignal README.md content.
 
 ---
 
