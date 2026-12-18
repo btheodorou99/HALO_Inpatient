@@ -11,12 +11,12 @@
 ##SBATCH --account=YOUR_ACCOUNT
 ##SBATCH --partition=YOUR_GPU_PARTITION
 
-# Python environment shared by both run folders (created once, see the setup steps)
+# Python environment shared by both run folders (created once, see the setup steps).
 VENV=~/halo/venv
 
 set -euo pipefail
 mkdir -p logs save
-# module load python             # uncomment / change if your cluster uses modules
+# module load python # Uncomment/change if your cluster uses modules.
 source "$VENV/bin/activate"
 
 echo "Run folder: $(pwd)"
