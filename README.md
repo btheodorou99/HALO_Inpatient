@@ -15,6 +15,12 @@ Shiraz Atamna
    In your terminal, type:
 
    ```python -m venv venv```
+
+   Activate the venv using:
+
+   ```venv\Scripts\activate``` (Windows)
+
+   ```source venv/bin/activate``` (Mac / Linux)
   
 3. Install the dependencies. In your terminal, type:
 
@@ -38,13 +44,17 @@ Shiraz Atamna
 
    **Its default is the compute cluster settings. For personal computer use, make sure to comment out the compute cluster settings and un-comment the "Test Settings For Computer" code in ```config.py```!**
 
-8. Training a Model
+7. Training a Model
 
    Run ```train_model.py```. This trains the model and places it inside a new folder ```save/```.
 
-9. Testing a Model
+8. Testing a Model
 
    Run ```test_model.py```.
+
+9. Evaluation
+
+   You can run some evaluations by running ```evaluate_insider.py``` and ```check_synthetic.py```.
 
 ## Running On A Compute Cluster
 
@@ -52,7 +62,13 @@ You can follow the instructions above generally to run on a cluster. You will ne
 
 *I suggest running the dataset generation code (```build_insider_dataset.py```) on your personal computer, then transferring the resulting dataset files to the cluster instead of bringing r4.2.tar.bz2 itself.*
 
-For training and testing, there are ```.slurm``` files (```train.slurm``` and ```test.slurm``` respectively) in ```cluster/```.
+For training, testing and evaluating, there are ```.slurm``` files (```train.slurm```, ```test.slurm```, ```evaluate.slurm``` respectively) in ```cluster/```.
+
+## Other Notes
+
+Make sure to match the settings in ```config.py``` to the vocabulary sizes ```build_insider_dataset.py``` print.
+
+Before retraining a rebuilt dataset, make sure to delete the ```save/halo_model```. (Otherwise training can silently resume from the old model.)
 
 ## Original Files
 Original HALO files were not removed from the repository. Instead they were moved to ```continuous_variables/``` and ```original_halo/```. For this project, they do not need to be used/looked at.
