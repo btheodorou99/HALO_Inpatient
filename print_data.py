@@ -1,8 +1,8 @@
 '''
-So that I can quickly print out the first 5 lines of each CSV. (Instead of downloading, etc.)
+To quickly print out the first 5 lines of each CSV. (Instead of downloading, etc.)
 Run it the first time and get the list of links, use the corresponding download link for the specific dataset you want to look at.
-For bigger files might take a moment to print but better than having to unpack...
-Besides this it is also important to look at the readme for each dataset to learn more.
+For bigger files might take a moment to print but may be better than having to unpack.
+Besides this, it is also important to look at the README for each dataset to learn more.
 -> Also make sure to look at the answers which are seperate.
 Generated with Claude to help analyze the data.
 '''

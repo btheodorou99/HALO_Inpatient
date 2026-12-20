@@ -8,9 +8,9 @@ from itertools import islice
 
 """
 I am finding  that sometimes print_data.py has 403 issues with figshare.
-This is a local version. Download the .tar, add the local path to the settings.
-It will produce same results as print_data.py, unpacks the files but does not write it to disk.
-Also have an option to make the result a .txt as I did not want to keep running this over and over.
+This file uses a local version of the r4.2.tar.bz2 and answers.tar.bz2. If not already within the folder, download the .tar from https://kilthub.cmu.edu/articles/dataset/Insider_Threat_Test_Dataset/12841247 and add to the local folder.
+It will produce The same results as print_data.py, unpacks the files but does not write it to disk.
+There is also an option to make the result a .txt file.
 """
 
 # ========== Setting Variables ==========
@@ -28,7 +28,7 @@ DT_FORMATS = ["%m/%d/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%m/%d/%Y"]
 csv.field_size_limit(10_000_000)
 
 
-# ========== TYPE CHECKERS: Used to check what type a column would be... helper functions. ==========
+# ========== TYPE CHECKERS: Used to check what type a column would be (helper functions). ==========
 def is_int(v):
     try:
         int(v)

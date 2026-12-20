@@ -3,6 +3,7 @@
     Original GPT-2 Paper and repository here: https://github.com/openai/gpt-2
     Original GPT-2 Pytorch Model: https://github.com/huggingface/pytorch-pretrained-BERT
     GPT-2 Pytorch Model Derived From: https://github.com/graykode/gpt-2-Pytorch
+    Code remains largely unchanged from the original HALO repo
 '''
 import copy
 import math
@@ -10,6 +11,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+# ============= BASIC BUILDER FUNCTIONS =============
 def gelu(x):
     return 0.5 * x * (1 + torch.tanh(math.sqrt(2 / math.pi) * (x + 0.044715 * torch.pow(x, 3))))
 
@@ -42,6 +44,7 @@ class Conv1D(nn.Module):
         x = x.view(*size_out)
         return x
 
+# ============= TRANSFORMER LAYER =============
 class Attention(nn.Module):
     def __init__(self, nx, n_ctx, config, scale=False):
         super(Attention, self).__init__()
@@ -122,6 +125,7 @@ class Block(nn.Module):
         x = x + m
         return x, present
 
+# ============= COARSE (DAY-LEVEL) MODEL =============
 class CoarseTransformerModel(nn.Module):
     def __init__(self, config):
         super(CoarseTransformerModel, self).__init__()
@@ -154,6 +158,7 @@ class CoarseTransformerModel(nn.Module):
         hidden_states = self.ln_f(hidden_states)
         return hidden_states
 
+# ============= FINE (TAG-LEVEL) MODEL =============
 class AutoregressiveLinear(nn.Linear):
     """ same as Linear except has a configurable mask on the weights """
     def __init__(self, in_features, out_features, bias=True):
@@ -184,6 +189,7 @@ class FineAutoregressiveHead(nn.Module):
         code_logits = self.auto2(torch.relu(self.auto1(currVisit)))[:,:,self.n_embd-1:-1]
         return code_logits
 
+# ============= COMPLETE TWO-LEVEL MODEL =============
 class HALOModel(nn.Module):
     def __init__(self, config):
         super(HALOModel, self).__init__()

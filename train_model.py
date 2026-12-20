@@ -7,12 +7,14 @@ from tqdm import tqdm
 from model import HALOModel
 from config import HALOConfig
 
+# ============= SETUP ============= 
 SEED = 4
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 config = HALOConfig()
-os.makedirs('./save', exist_ok=True)  # Create the save folder if it doesn't exist.
+os.makedirs('./save', exist_ok=True)  # Directory for saving best model checkpoint. 
+                                      # Creates save folder if it doesn't exist.
 
 local_rank = -1
 fp16 = False
@@ -31,11 +33,12 @@ if torch.cuda.is_available():
 train_ehr_dataset = pickle.load(open('./data/insider/trainDataset.pkl', 'rb'))
 val_ehr_dataset = pickle.load(open('./data/insider/valDataset.pkl', 'rb'))
 
+# ============= BATCHING =============
+"""
+Pack a slice of records into (batch_size, n_ctx, total_vocab_size) tensor arrays:
+  slot 0: [START] | slot 1: labels | slots 2..L+1: daily tags | rest: [END]/[PAD]
+"""
 def get_batch(loc, batch_size, mode):
-  # EHR data saved as [(P_1, L_1), (P_2, L_2), ... , (P_i, L_i)]
-  #   Where each patient P is [V_1, V_2, ... , V_j]
-  #     Where each visit V is [C_1, C_2, ... , C_k]
-  #   And where each Label L is a binary vector [L_1 ... L_n]
   if mode == 'train':
     ehr = train_ehr_dataset[loc:loc+batch_size]
   elif mode == 'valid':
@@ -51,17 +54,18 @@ def get_batch(loc, batch_size, mode):
       batch_ehr[i,j+2][v] = 1
       batch_mask[i,j+2] = 1
     batch_ehr[i,1,config.code_vocab_size:config.code_vocab_size+config.label_vocab_size] = np.array(p['labels']) # Set the patient labels
-    batch_ehr[i,len(visits)+1,config.code_vocab_size+config.label_vocab_size+1] = 1 # Set the final visit to have the end token
-    batch_ehr[i,len(visits)+2:,config.code_vocab_size+config.label_vocab_size+2] = 1 # Set the rest to the padded visit token
+    batch_ehr[i,len(visits)+1,config.code_vocab_size+config.label_vocab_size+1] = 1 # Set the final visit to have the [END] token
+    batch_ehr[i,len(visits)+2:,config.code_vocab_size+config.label_vocab_size+2] = 1 # Set the rest to the [PAD] visit token
   
   batch_mask[:,1] = 1 # Set the mask to cover the labels
-  batch_ehr[:,0,config.code_vocab_size+config.label_vocab_size] = 1 # Set the first visits to be the start token
+  batch_ehr[:,0,config.code_vocab_size+config.label_vocab_size] = 1 # Set the first visits to be the [START] token
   batch_mask = batch_mask[:,1:,:] # Shift the mask to match the shifted labels and predictions the model will return
   return batch_ehr, batch_mask
 
 def shuffle_training_data(train_ehr_dataset):
   np.random.shuffle(train_ehr_dataset)
 
+# ============= MODEL INIT. =============
 model = HALOModel(config).to(device)
 optimizer = torch.optim.Adam(model.parameters(), lr=config.lr)
 if os.path.exists("./save/halo_model"):
@@ -70,7 +74,7 @@ if os.path.exists("./save/halo_model"):
   model.load_state_dict(checkpoint['model'])
   optimizer.load_state_dict(checkpoint['optimizer'])
 
-# Train
+# ============= TRAINING AND VALIDATION LOOP =============
 global_loss = 1e10
 for e in tqdm(range(config.epoch)):
   shuffle_training_data(train_ehr_dataset)
@@ -88,6 +92,8 @@ for e in tqdm(range(config.epoch)):
     
     if i % (500*config.batch_size) == 0:
       print("Epoch %d, Iter %d: Training Loss:%.6f"%(e, i, loss * 8))
+
+    # Run validation every 500 batches and at the end of every epoch
     is_last_batch = i + config.batch_size >= len(train_ehr_dataset)
     if (i % (500*config.batch_size) == 0 and i != 0) or is_last_batch:
 
