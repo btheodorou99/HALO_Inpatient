@@ -11,17 +11,17 @@ from tqdm import tqdm
 from sklearn.model_selection import train_test_split
 
 # SETTINGS ==================================================
-INPUT   = "r4.2.tar.bz2"
-ANSWERS = "answers.tar.bz2"
-OUT     = "./data/insider/"
+INPUT   = "r4.2.tar.bz2"    # Compressed CMU CERT r4.2 archive 
+ANSWERS = "answers.tar.bz2" # Compressed ground-truth insider labels archive
+OUT     = "./data/insider/" # Output directory for .pkl and halo_config.json
 
-WINDOW_DAYS = 28
-STRIDE_DAYS = 7         # New window starts every 7 days.
-MIN_ACTIVE  = 12        # Skip windows with fewer active days than this.
-MIN_SPAN    = 16        # (Or) skip whose first-to-last active day span is shorter than this.
+WINDOW_DAYS = 28        # A window cover 28 consecutive days
+STRIDE_DAYS = 7         # A new window starts every 7 days.
+MIN_ACTIVE  = 12        # Minimum active days required per window, skip windows with fewer active days.
+MIN_SPAN    = 16        # Minimum days between first and last active days, skip windows with shorter span.
 
-OVERSAMPLE         = False         # True = repeat insider windows in the TRAINING set only
-OVERSAMPLE_FACTORS = [10, 10, 30]  # Scenario 1, 2, 3 (Only when OVERSAMPLE=True.)
+OVERSAMPLE         = False         # If set to True, repeat insider windows in the TRAINING set only
+OVERSAMPLE_FACTORS = [10, 10, 30]  # Scenario 1, 2, 3 (Only when OVERSAMPLE = True.)
 
 SEED = 4 # Seed for the same split/shuffle per run.
 # ============================================================
@@ -35,7 +35,7 @@ FILE_EXTS = ["doc", "pdf", "txt", "jpg", "zip", "exe"]
 USUAL_LOW, USUAL_HIGH = 0.05, 0.95      # Usual hours.
 FALLBACK_START, FALLBACK_END = 8, 17    # For employees with no logon/logoff history (8:00 to 17:59).
 
-# Website categories.
+# Website categories used to flag suspicious or notable HTTP traffic
 HTTP_CATEGORIES = {
     # Job Hunting (Scenario 2) / Tagged by amount as common for everyone.
     "JOB_SEARCH": {"monster.com", "careerbuilder.com", "indeed.com", "simplyhired.com", "linkedin.com",
@@ -50,9 +50,9 @@ HTTP_CATEGORIES = {
 URL_KEYWORDS = {"KEYLOGGER": ["keylog"]}
 VOLUME_CATEGORIES = {"JOB_SEARCH"} # Categories tagged by amount instead of yes/no.
 
-# READING DATA ==================================================
+# ============= READING DATA =============
 def iter_sources(path):
-    with bz2.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r|") as tar:
+    with bz2.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r") as tar:
         for m in tar:
             if m.isfile() and m.name.endswith(".csv"):
                 yield os.path.basename(m.name), m.name, tar.extractfile(m)
@@ -82,6 +82,8 @@ def add_counts(df, cols):
 def add_pcs(df, src):
     pc_parts.append(df.groupby(["user", "day", "pc"]).size().rename("n").reset_index().assign(src=src))
 
+# ============= PER-FILE EVENT PROCESSORS =============
+
 def proc_logon(df):
     act = df["activity"].str.lower()
     on, off = act == "logon", act == "logoff"
@@ -92,6 +94,7 @@ def proc_logon(df):
     return int(on.sum() + off.sum())
 
 def proc_device(df):
+    # Only USB Connect events are counted; Disconnects are excluded
     con = df["activity"].str.lower() == "connect"
     add_counts(df.assign(device=con.astype(int)), ["device"])
     add_pcs(df[con], "device")
@@ -148,6 +151,8 @@ PROCESSORS = {"logon.csv": proc_logon, "device.csv": proc_device, "file.csv": pr
               "email.csv": proc_email, "http.csv": proc_http}
 USECOLS = {"logon.csv": ["date", "user", "pc", "activity"], "device.csv": ["date", "user", "pc", "activity"],
            "file.csv": ["date", "user", "pc", "filename"], "email.csv": ["date", "user", "pc", "to", "cc", "bcc", "size", "attachments"], "http.csv": ["date", "user", "pc", "url"]}
+
+# ============= STREAM AND AGGREGATE RAW CSVs =============
 
 print(f"Reading {INPUT}")
 for base, name, fh in iter_sources(INPUT):
@@ -219,7 +224,7 @@ daily = daily.fillna(0)
 del hours
 large_email = np.quantile(np.concatenate(email_sizes), 0.95)
 
-# Turning day's counts into tags.
+# ============= CONVERT DAY'S COUNTS INTO DISCRETE TAGS =============
 def bucket(n):
     if n <= 1: return "1"
     if n <= 5: return "2-5"
@@ -282,7 +287,8 @@ id_to_label = [f"INSIDER_SCENARIO_{i}" for i in range(1, N_SCENARIOS + 1)]
 id_to_label += [f"FUNCTIONAL_UNIT={x}" for x in sorted({unit_of(u) for u in ldap})]
 label_to_id = {l: i for i, l in enumerate(id_to_label)}
 
-# Sliding windows. (One day = one visit.)
+# ============= BUILD 28-DAY SLIDING WINDOWS =============
+# One day = one visit
 print("Building windows...")
 data = []
 for user, g in tqdm(daily.groupby(level=0), unit="user"):
@@ -314,7 +320,7 @@ for user, g in tqdm(daily.groupby(level=0), unit="user"):
 if not data:
     raise SystemExit("No windows passed the filters - try lowering MIN_ACTIVE / MIN_SPAN")
 
-# Vocabulary
+# ============= VOCABULARY AND DIMENSIONS =============
 all_codes = sorted({c for p in data for v in p["visits"] for c in v})
 code_to_index = {c: i for i, c in enumerate(all_codes)}
 index_to_code = {i: c for c, i in code_to_index.items()}
@@ -358,7 +364,7 @@ def scen_counts(ds): return [sum(1 for p in ds if s in scenarios_of(p)) for s in
 def share(ds): return 100 * sum(1 for p in ds if scenarios_of(p)) / len(ds)
 print(f"Training insider windows per scenario (1/2/3): {scen_counts(train_dataset)}, share {share(train_dataset):.2f}%")
 
-# OVERSAMPLING ==================================================
+# ============= OVERSAMPLING (OPTIONAL) =============
 # Only for training set.
 if OVERSAMPLE:
     extra = []
@@ -376,7 +382,7 @@ for ds in (train_dataset, val_dataset, test_dataset):
     rng.shuffle(ds)
 print(f"TRAIN / VAL / TEST RECORDS: {len(train_dataset)} / {len(val_dataset)} / {len(test_dataset)}")
 
-# SAVE ==================================================
+# ============= SAVE OUTPUTS =============
 os.makedirs(OUT, exist_ok=True)
 pickle.dump(code_to_index, open(os.path.join(OUT, "codeToIndex.pkl"), "wb"))
 pickle.dump(index_to_code, open(os.path.join(OUT, "indexToCode.pkl"), "wb"))
